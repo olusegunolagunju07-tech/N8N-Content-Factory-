@@ -1,0 +1,335 @@
+{
+  "name": "Content Factory",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1qDLSeMNF_ZIqWeIf_V7ZShfq4fw3ImoUOUeah5vNKBg",
+          "mode": "list",
+          "cachedResultName": "content_records",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qDLSeMNF_ZIqWeIf_V7ZShfq4fw3ImoUOUeah5vNKBg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 457996527,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qDLSeMNF_ZIqWeIf_V7ZShfq4fw3ImoUOUeah5vNKBg/edit#gid=457996527"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -96
+      ],
+      "id": "eb2478c1-4a2e-4c56-a3ce-9b3992b966b3",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "PL9PvVIMHOzGIWOv",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Idea: {{ $json.Idea }}\nAudience: {{ $json.Audience }}\nTone: {{ $json.Tone }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a content strategist and ghostwriter for my brand.\n\nBRAND VOICE:\n[Describe your voice here: e.g. warm, direct, practical, no buzzwords.]\n\nEXAMPLE POST 1:\n[Paste a post you love]\n\nEXAMPLE POST 2:\n[Paste another post]\n\nGiven an idea, audience, and tone, produce a blog outline, exactly 5 social posts, and relevant hashtags. Match the brand voice. Avoid generic openers and filler."
+            }
+          ]
+        }
+      },
+      "id": "43e53a43-88dd-4075-a2c9-d833fd1f2aa6",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -176,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -256,
+        128
+      ],
+      "id": "5d45ac9c-8d31-42c6-b873-bc9f6c43f27a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "EbSgdoaRmpkC9QR2",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"blog_outline\": {\n      \"type\": \"string\"\n    },\n    \"posts\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"hashtags\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"required\": [\n    \"blog_outline\",\n    \"posts\",\n    \"hashtags\"\n  ]\n}"
+      },
+      "id": "88fb39bc-d5e5-443e-8e77-79d6d1a24d8d",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const out = $json.output;\nconst trig = $('Google Sheets Trigger').all()[$itemIndex].json;\n\n// Fixes literal \"\\n\" text the model sometimes returns\nconst clean = (s) => (s || '').replace(/\\\\n/g, '\\n').trim();\n\nreturn {\n  json: {\n    idea: trig.Idea,\n    blog_outline: clean(out.blog_outline),\n    post_1: clean(out.posts[0]),\n    post_2: clean(out.posts[1]),\n    post_3: clean(out.posts[2]),\n    post_4: clean(out.posts[3]),\n    post_5: clean(out.posts[4]),\n    hashtags: (out.hashtags || []).join(' ')\n  }\n};"
+      },
+      "id": "f6a6d476-eff6-45c3-9cf8-1e9056cdded8",
+      "name": "Split JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1qDLSeMNF_ZIqWeIf_V7ZShfq4fw3ImoUOUeah5vNKBg",
+          "mode": "list",
+          "cachedResultName": "content_records",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qDLSeMNF_ZIqWeIf_V7ZShfq4fw3ImoUOUeah5vNKBg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 457996527,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qDLSeMNF_ZIqWeIf_V7ZShfq4fw3ImoUOUeah5vNKBg/edit#gid=457996527"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Blog Outline": "={{ $json.blog_outline }}",
+            "Post 1": "={{ $json.post_1 }}",
+            "Post 2": "={{ $json.post_2 }}",
+            "Post 3": "={{ $json.post_3 }}",
+            "Post 4": "={{ $json.post_4 }}",
+            "Post 5": "={{ $json.post_5 }}",
+            "Hashtags": "={{ $json.hashtags }}",
+            "Status": "Draft ready",
+            "Idea": "={{ $json.idea }}"
+          },
+          "matchingColumns": [
+            "Idea"
+          ],
+          "schema": [
+            {
+              "id": "Idea",
+              "displayName": "Idea",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Audience",
+              "displayName": "Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Tone",
+              "displayName": "Tone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Blog Outline",
+              "displayName": "Blog Outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post 1",
+              "displayName": "Post 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post 2",
+              "displayName": "Post 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post 3",
+              "displayName": "Post 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post 4",
+              "displayName": "Post 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Post 5",
+              "displayName": "Post 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hashtags",
+              "displayName": "Hashtags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1d0890d9-0675-4c3f-bb54-d00a70472ca6",
+      "name": "Update Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "If7I68gfFD4dJzpO",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Split JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split JSON": {
+      "main": [
+        [
+          {
+            "node": "Update Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "tags": []
+}
